@@ -8,3 +8,13 @@ def test_move():
         Cue(10, 20, "oh").moved(-11)
     with pytest.raises(TypeError):
         Cue(0, 12.4, "oops")
+
+
+def test_track_order():
+    from cuewarp.track import validate
+
+    a, b = Cue(10, 80, "A"), Cue(20, 40, "B")
+    validate([a, b])
+    for invalid in ([], [b, a]):
+        with pytest.raises(ValueError):
+            validate(invalid)

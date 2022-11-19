@@ -18,3 +18,10 @@ class Cue:
 
     def moved(self, offset: int) -> Cue:
         return replace(self, start=self.start + offset, end=self.end + offset)
+
+
+def validate(cues: list[Cue]) -> None:
+    if not cues:
+        raise ValueError("empty subtitle track")
+    if any(a.start > b.start for a, b in zip(cues, cues[1:])):
+        raise ValueError("cue starts must be in time order")
