@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from datetime import timedelta
+
+import srt
 
 
 @dataclass(frozen=True)
@@ -25,3 +28,19 @@ def validate(cues: list[Cue]) -> None:
         raise ValueError("empty subtitle track")
     if any(a.start > b.start for a, b in zip(cues, cues[1:])):
         raise ValueError("cue starts must be in time order")
+
+
+def _ms(t: timedelta) -> int:
+    return t // timedelta(milliseconds=1)
+
+
+def loads(text: str) -> list[Cue]:
+    try:
+        cues = [
+            Cue(_ms(s.start), _ms(s.end), s.content, s.proprietary)
+            for s in srt.parse(text.lstrip("\ufeff"))
+        ]
+    except (srt.SRTParseError, OverflowError, AssertionError) as exc:
+        raise ValueError("invalid SRT timestamps or cue layout") from exc
+    validate(cues)
+    return cues

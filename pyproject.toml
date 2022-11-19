@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cuewarp"
+version = "0.1.0"
+description = "Find subtitle timing changes between edits"
+requires-python = ">=3.10"
+dependencies = [
+    "srt>=3.5,<4",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["cuewarp"]

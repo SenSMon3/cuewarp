@@ -18,3 +18,14 @@ def test_track_order():
     for invalid in ([], [b, a]):
         with pytest.raises(ValueError):
             validate(invalid)
+
+
+SAMPLE = "\ufeff8\r\n00:00:00,108 --> 00:00:01,999 X1:12\r\n<i>Hi</i>\r\nBye\r\n\r\n"
+
+
+def test_bom():
+    from cuewarp.track import loads
+
+    assert loads(SAMPLE) == [Cue(108, 1999, "<i>Hi</i>\nBye", "X1:12")]
+    with pytest.raises(ValueError):
+        loads("bad subtitle")
