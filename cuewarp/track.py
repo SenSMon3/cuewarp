@@ -44,3 +44,22 @@ def loads(text: str) -> list[Cue]:
         raise ValueError("invalid SRT timestamps or cue layout") from exc
     validate(cues)
     return cues
+
+
+def dumps(cues: list[Cue]) -> str:
+    validate(cues)
+    return srt.compose(
+        (
+            srt.Subtitle(
+                i,
+                timedelta(milliseconds=c.start),
+                timedelta(milliseconds=c.end),
+                c.text,
+                c.settings,
+            )
+            for i, c in enumerate(cues, 1)
+        ),
+        reindex=False,
+        strict=False,
+        eol="\n",
+    )

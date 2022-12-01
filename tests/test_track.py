@@ -29,3 +29,11 @@ def test_bom():
     assert loads(SAMPLE) == [Cue(108, 1999, "<i>Hi</i>\nBye", "X1:12")]
     with pytest.raises(ValueError):
         loads("bad subtitle")
+
+
+def test_round_trip():
+    from cuewarp.track import dumps, loads
+
+    cues = loads(SAMPLE)
+    assert loads(dumps(cues)) == cues
+    assert dumps(cues).startswith("1\n")
