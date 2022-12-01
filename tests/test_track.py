@@ -37,3 +37,10 @@ def test_round_trip():
     cues = loads(SAMPLE)
     assert loads(dumps(cues)) == cues
     assert dumps(cues).startswith("1\n")
+
+
+def test_islands():
+    from cuewarp.track import islands
+
+    entries = [(0, 90), (20, 60), (80, 100), (100, 120), (121, 133)]
+    assert islands([Cue(a, b, "_") for a, b in entries]) == [(0, 4), (4, 5)]

@@ -63,3 +63,16 @@ def dumps(cues: list[Cue]) -> str:
         strict=False,
         eol="\n",
     )
+
+
+def islands(cues: list[Cue]) -> list[tuple[int, int]]:
+    """Return cue index ranges. A chain of overlaps stays in the same block."""
+    validate(cues)
+    first, stop = 0, cues[0].end
+    groups = []
+    for i, cue in enumerate(cues[1:], 1):
+        if cue.start > stop:
+            groups.append((first, i))
+            first = i
+        stop = max(stop, cue.end)
+    return groups + [(first, len(cues))]
