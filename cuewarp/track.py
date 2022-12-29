@@ -76,3 +76,13 @@ def islands(cues: list[Cue]) -> list[tuple[int, int]]:
             first = i
         stop = max(stop, cue.end)
     return groups + [(first, len(cues))]
+
+
+def rescale(cues: list[Cue], numerator: int, denominator: int) -> list[Cue]:
+    if any(type(n) is not int or n <= 0 for n in (numerator, denominator)):
+        raise ValueError("expected a positive clock ratio")
+
+    def scale(ms):
+        return (2 * ms * numerator + denominator) // (2 * denominator)
+
+    return [replace(c, start=scale(c.start), end=scale(c.end)) for c in cues]

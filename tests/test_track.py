@@ -44,3 +44,11 @@ def test_islands():
 
     entries = [(0, 90), (20, 60), (80, 100), (100, 120), (121, 133)]
     assert islands([Cue(a, b, "_") for a, b in entries]) == [(0, 4), (4, 5)]
+
+
+def test_rate():
+    from cuewarp.track import rescale
+
+    assert rescale([Cue(12, 24000, "s")], 25, 24) == [Cue(13, 25000, "s")]
+    with pytest.raises(ValueError):
+        rescale([], -1, 1)
