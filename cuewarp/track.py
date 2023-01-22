@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import timedelta
 
+import numpy as np
 import srt
 
 
@@ -86,3 +87,17 @@ def rescale(cues: list[Cue], numerator: int, denominator: int) -> list[Cue]:
         return (2 * ms * numerator + denominator) // (2 * denominator)
 
     return [replace(c, start=scale(c.start), end=scale(c.end)) for c in cues]
+
+
+def activity(cues: list[Cue], tick: int, *, limit: int = 4_320_000) -> np.ndarray:
+    validate(cues)
+    if type(tick) is not int or tick < 1:
+        raise ValueError("invalid frame duration")
+    frames = (max(c.end for c in cues) + tick - 1) // tick
+    if frames > limit:
+        raise ValueError(f"track exceeds {limit} frames")
+    edges = np.zeros(frames + 1, dtype=np.int64)
+    for cue in cues:
+        edges[cue.start // tick] += 1
+        edges[(cue.end + tick - 1) // tick] -= 1
+    return edges.cumsum()[:-1] > 0

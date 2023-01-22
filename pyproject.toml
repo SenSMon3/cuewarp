@@ -9,6 +9,7 @@ description = "Find subtitle timing changes between edits"
 requires-python = ">=3.10"
 dependencies = [
     "srt>=3.5,<4",
+    "numpy>=1.23,<3",
 ]
 
 [project.optional-dependencies]

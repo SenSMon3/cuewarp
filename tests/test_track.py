@@ -52,3 +52,12 @@ def test_rate():
     assert rescale([Cue(12, 24000, "s")], 25, 24) == [Cue(13, 25000, "s")]
     with pytest.raises(ValueError):
         rescale([], -1, 1)
+
+
+def test_raster():
+    from cuewarp.track import activity
+
+    spans = [Cue(1, 40, "x"), Cue(10, 30, "y"), Cue(65, 70, "z")]
+    assert activity(spans, 20).tolist() == [1, 1, 0, 1]
+    with pytest.raises(ValueError, match="exceeds"):
+        activity(spans, 20, limit=3)
