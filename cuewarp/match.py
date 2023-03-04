@@ -14,3 +14,19 @@ def dots(template, signal):
     x = np.fft.rfft(template[::-1], size)
     y = np.fft.rfft(signal, size)
     return np.fft.irfft(x * y, size)[m - 1 : n].copy()
+
+
+def correlation(template, signal):
+    """Zero-mean normalized correlation on a binary track, or 0 for silence."""
+    x = np.asarray(template, dtype=np.float64)
+    y = np.asarray(signal, dtype=np.float64)
+    if x.ndim != 1 or y.ndim != 1 or not 0 < len(x) <= len(y):
+        raise ValueError("expected two non-empty, one-dimensional tracks")
+    n = len(x)
+    centered = x - x.mean()
+    prefix = np.concatenate(([0.0], y.cumsum()))
+    counts = prefix[n:] - prefix[:-n]
+    variance = counts * (n - counts) / n
+    norm = np.sqrt(np.maximum(0, np.sum(centered**2) * variance))
+    raw = dots(centered, y)
+    return np.divide(raw, norm, out=np.zeros_like(raw), where=norm > 0).clip(-1, 1)

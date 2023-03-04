@@ -11,3 +11,11 @@ def test_fft_matches_dot_products():
             np.testing.assert_allclose(match.dots(x, y), np.correlate(y, x), atol=1e-10)
     with pytest.raises(ValueError):
         match.dots([1, 2], [1])
+
+
+def test_normalized():
+    a = np.array([0, 1, 1, 0, 1])
+    b = np.r_[a, 1 - a, np.zeros(5)]
+    score = match.correlation(a, b)
+    np.testing.assert_allclose(score[::5], [1, -1, 0], atol=1e-10)
+    assert not match.correlation(np.ones(4), b).any()
