@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from cuewarp import match
+from cuewarp import Cue, match
 
 
 def test_fft_matches_dot_products():
@@ -30,3 +30,11 @@ def test_lag_sign(lag):
     assert found.argmax() - 7 == lag
     assert found.max() == pytest.approx(1)
     assert not match.search(src, ref[:3], 10, 30, 2).any()
+
+
+def test_no_cut_between_overlaps():
+    cues = [Cue(t, t + 1500, ".") for t in (500, 4500, 5000, 6200, 11000, 18000)]
+    chunks = match.windows(cues, 5000)
+    assert len(chunks) >= 2
+    assert any(w.first <= 1 and w.stop >= 4 for w in chunks)
+    assert [i for w in chunks for i in range(w.first, w.stop)] == list(range(6))

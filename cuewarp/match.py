@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
+
+from .track import Cue, islands
 
 
 def dots(template, signal):
@@ -41,3 +45,52 @@ def search(source, reference, left: int, right: int, radius: int):
         start = a - left + radius
         region[start : start + b - a] = reference[a:b]
     return correlation(source[left:right], region)
+
+
+@dataclass(frozen=True)
+class Window:
+    first: int
+    stop: int
+    start: int
+    end: int
+
+
+def windows(cues: list[Cue], width_ms: int) -> list[Window]:
+    """Prefer a long pause near the target width. Never split a speaker group."""
+    if width_ms < 1:
+        raise ValueError("window duration must be positive")
+    groups = [
+        Window(a, b, cues[a].start, max(c.end for c in cues[a:b])) for a, b in islands(cues)
+    ]
+    result = []
+    i = 0
+    while i < len(groups):
+        first = groups[i]
+        target = first.start + width_ms
+        j = i + 1
+        scores = []
+        while j < len(groups):
+            gap = groups[j].start - groups[j - 1].end
+            middle = groups[j - 1].end + gap // 2
+            distance = abs(middle - target)
+            if gap >= width_ms // 2:
+                scores.append((2 * width_ms, j))
+                break
+            if 2 * distance <= width_ms:
+                scores.append((min(gap, width_ms // 3) * 2 - distance, j))
+            if middle > target + width_ms // 2:
+                break
+            j += 1
+        # Let a short tail borrow context from the preceding window.
+        split = max(scores)[1] if scores else j
+        if (
+            split < len(groups)
+            and groups[-1].end - first.start < 3 * width_ms // 2
+            and groups[split].start - groups[split - 1].end < width_ms // 2
+        ):
+            split = len(groups)
+        result.append(
+            Window(first.first, groups[split - 1].stop, first.start, groups[split - 1].end)
+        )
+        i = split
+    return result
