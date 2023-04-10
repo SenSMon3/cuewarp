@@ -30,3 +30,14 @@ def correlation(template, signal):
     norm = np.sqrt(np.maximum(0, np.sum(centered**2) * variance))
     raw = dots(centered, y)
     return np.divide(raw, norm, out=np.zeros_like(raw), where=norm > 0).clip(-1, 1)
+
+
+def search(source, reference, left: int, right: int, radius: int):
+    if not 0 <= left < right <= len(source) or radius < 0:
+        raise ValueError("invalid search region")
+    region = np.zeros(right - left + 2 * radius, dtype=bool)
+    a, b = max(0, left - radius), min(len(reference), right + radius)
+    if a < b:
+        start = a - left + radius
+        region[start : start + b - a] = reference[a:b]
+    return correlation(source[left:right], region)

@@ -19,3 +19,14 @@ def test_normalized():
     score = match.correlation(a, b)
     np.testing.assert_allclose(score[::5], [1, -1, 0], atol=1e-10)
     assert not match.correlation(np.ones(4), b).any()
+
+
+@pytest.mark.parametrize("lag", [-3, 0, 4])
+def test_lag_sign(lag):
+    src, ref = np.zeros(30), np.zeros(32)
+    src[4:13] = 1
+    ref[4 + lag : 13 + lag] = 1
+    found = match.search(src, ref, 0, 30, 7)
+    assert found.argmax() - 7 == lag
+    assert found.max() == pytest.approx(1)
+    assert not match.search(src, ref[:3], 10, 30, 2).any()
