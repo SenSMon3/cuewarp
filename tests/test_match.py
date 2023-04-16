@@ -38,3 +38,9 @@ def test_no_cut_between_overlaps():
     assert len(chunks) >= 2
     assert any(w.first <= 1 and w.stop >= 4 for w in chunks)
     assert [i for w in chunks for i in range(w.first, w.stop)] == list(range(6))
+
+
+def test_context_at_middle():
+    blocks = [match.Window(0, 3, 0, 3010), match.Window(3, 6, 3210, 7010)]
+    assert match.bounds(blocks, 0, 10) == (0, 311)
+    assert match.bounds(blocks, 1, 10) == (311, 821)

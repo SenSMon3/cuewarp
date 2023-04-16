@@ -94,3 +94,13 @@ def windows(cues: list[Cue], width_ms: int) -> list[Window]:
         )
         i = split
     return result
+
+
+def bounds(blocks, i, tick):
+    block = blocks[i]
+    left, right = block.start - 1200, block.end + 1200
+    if i:
+        left = max(left, (blocks[i - 1].end + block.start) // 2)
+    if i + 1 < len(blocks):
+        right = min(right, (block.end + blocks[i + 1].start) // 2)
+    return max(0, left // tick), (right + tick - 1) // tick
