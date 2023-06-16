@@ -44,3 +44,10 @@ def test_context_at_middle():
     blocks = [match.Window(0, 3, 0, 3010), match.Window(3, 6, 3210, 7010)]
     assert match.bounds(blocks, 0, 10) == (0, 311)
     assert match.bounds(blocks, 1, 10) == (311, 821)
+
+
+def test_matrix_masks_edges():
+    cues = [Cue(0, 20, "x"), Cue(60, 100, "y")]
+    scores = match.matrix(cues, match.windows(cues, 500), [1, 0, 0, 1, 1], 20, 2)
+    assert np.isfinite(scores[0]).tolist() == [False, False, True, False, False]
+    assert scores[0, 2] == pytest.approx(1)

@@ -104,3 +104,18 @@ def bounds(blocks, i, tick):
     if i + 1 < len(blocks):
         right = min(right, (block.end + blocks[i + 1].start) // 2)
     return max(0, left // tick), (right + tick - 1) // tick
+
+
+def matrix(cues, blocks, reference, tick, radius):
+    from .track import activity
+
+    source = np.pad(activity(cues, tick), (0, (1200 + tick - 1) // tick))
+    offsets = np.arange(-radius, radius + 1) * tick
+    scores = np.empty((len(blocks), len(offsets)))
+    for i, block in enumerate(blocks):
+        left, right = bounds(blocks, i, tick)
+        row = search(source, reference, left, right, radius)
+        bad = (block.start + offsets < 0) | (block.end + offsets > len(reference) * tick)
+        row[bad] = -np.inf
+        scores[i] = row
+    return scores
