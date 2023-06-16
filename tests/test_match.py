@@ -51,3 +51,9 @@ def test_matrix_masks_edges():
     scores = match.matrix(cues, match.windows(cues, 500), [1, 0, 0, 1, 1], 20, 2)
     assert np.isfinite(scores[0]).tolist() == [False, False, True, False, False]
     assert scores[0, 2] == pytest.approx(1)
+
+
+def test_ambiguity():
+    row = np.array([0.72, 0.75, 0.60, 0.09, 0.52])
+    assert match.margin(row, 1, 2) == pytest.approx(0.23)
+    assert match.margin(row, 4, 2) < 0

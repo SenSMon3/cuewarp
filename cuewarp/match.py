@@ -119,3 +119,11 @@ def matrix(cues, blocks, reference, tick, radius):
         row[bad] = -np.inf
         scores[i] = row
     return scores
+
+
+def margin(row, selected, separation):
+    """Nearby lags are part of the same peak."""
+    if separation < 1 or not 0 <= selected < len(row):
+        raise ValueError("invalid peak")
+    other = row[np.abs(np.arange(len(row)) - selected) >= separation]
+    return float(row[selected] - max(0.0, np.max(other, initial=-np.inf)))
