@@ -42,3 +42,8 @@ def test_exhaustive():
 def test_silence():
     scores = path.prefer_short_shifts(np.zeros((3, 9)))
     assert path.solve(scores, [0, 0], 0.3) == [4, 4, 4]
+
+
+def test_global():
+    assert path.baseline(np.array([[0, 1, 0.5], [0, 0.3, 0.9]])) == 2
+    assert path.baseline(np.array([[-np.inf, 0], [0, -np.inf]])) is None

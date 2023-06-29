@@ -52,3 +52,10 @@ def prefer_short_shifts(scores):
     scale = max(1, scores.shape[1] // 2)
     distance = np.abs(np.arange(scores.shape[1]) - scores.shape[1] // 2)
     return np.round(scores, 12) - 1e-10 * distance / scale
+
+
+def baseline(scores):
+    totals = scores.sum(axis=0, keepdims=True)
+    if not np.isfinite(totals).any():
+        return None
+    return int(prefer_short_shifts(totals).argmax())
