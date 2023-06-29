@@ -37,3 +37,8 @@ def test_exhaustive():
         expected = max(value(r) for r in product(range(5), repeat=4) if ordered(r))
         assert ordered(found)
         assert value(found) == pytest.approx(expected)
+
+
+def test_silence():
+    scores = path.prefer_short_shifts(np.zeros((3, 9)))
+    assert path.solve(scores, [0, 0], 0.3) == [4, 4, 4]

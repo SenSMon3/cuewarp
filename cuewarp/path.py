@@ -45,3 +45,10 @@ def solve(scores, gaps, penalty):
     for links in reversed(parents):
         path.append(int(links[path[-1]]))
     return path[::-1]
+
+
+def prefer_short_shifts(scores):
+    """Tie break below the resolution of a meaningful correlation difference."""
+    scale = max(1, scores.shape[1] // 2)
+    distance = np.abs(np.arange(scores.shape[1]) - scores.shape[1] // 2)
+    return np.round(scores, 12) - 1e-10 * distance / scale
