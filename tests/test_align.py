@@ -41,3 +41,16 @@ def test_add_and_remove():
     fit = fit_example()
     assert [s.offset for s in fit.steps] == [600, 1800, -400]
     assert all(s.score == pytest.approx(1) for s in fit.steps)
+
+
+def test_low_evidence():
+    from cuewarp.align import align
+
+    cues, ref = example()
+    result = align(cues, np.zeros_like(ref))
+    assert all("weak match" in s.flags for s in result.steps)
+    cues = [Cue(3000, 3600, "huh")]
+    repeated = activity([Cue(1000, 1600, "?"), Cue(5000, 5600, "?")], 20)
+    fit = align(cues, repeated, Config(max_shift_ms=2000))
+    assert "ambiguous" in fit.steps[0].flags
+    assert "at search limit" in fit.steps[0].flags

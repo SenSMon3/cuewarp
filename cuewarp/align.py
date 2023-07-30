@@ -43,6 +43,7 @@ class Estimate:
     offset: int
     score: float
     margin: float
+    flags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,17 @@ class Fit:
     steps: list[Estimate]
     global_offset: int | None
     duration: int
+
+
+def diagnose(config, score, gap, index, row):
+    flags = []
+    if score < config.min_score:
+        flags.append("weak match")
+    if gap < config.min_margin:
+        flags.append("ambiguous")
+    if config.radius and index in (0, len(row) - 1):
+        flags.append("at search limit")
+    return tuple(flags)
 
 
 def align(cues: list[Cue], reference, config=Config()) -> Fit:
@@ -69,7 +81,7 @@ def align(cues: list[Cue], reference, config=Config()) -> Fit:
         gap = match.margin(rows[i], idx, max(1, 400 // tick))
         score = float(rows[i, idx])
         offset = (idx - radius) * tick
-        step = Estimate(block, offset, score, gap)
+        step = Estimate(block, offset, score, gap, diagnose(config, score, gap, idx, rows[i]))
         steps.append(step)
     single = None if global_lag is None else (global_lag - radius) * tick
     return Fit(steps, single, len(samples) * tick)
