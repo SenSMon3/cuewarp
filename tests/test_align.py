@@ -1,5 +1,8 @@
+import numpy as np
 import pytest
+from cuewarp import Cue
 from cuewarp.align import Config
+from cuewarp.track import activity
 
 
 @pytest.mark.parametrize(
@@ -15,3 +18,26 @@ from cuewarp.align import Config
 def test_settings(opts):
     with pytest.raises(ValueError):
         Config(**opts)
+
+
+def example():
+    cues, ref = [], []
+    for i, shift in enumerate([600, 1800, -400]):
+        for pos, dur in [(0, 480), (860, 1080), (2800, 860), (4400, 640)]:
+            start = 2000 + i * 10000 + pos
+            cues.append(Cue(start, start + dur, "Hello"))
+            ref.append(cues[-1].moved(shift))
+    return cues, np.pad(activity(ref, 20), (0, 120))
+
+
+def fit_example(**kwargs):
+    from cuewarp.align import align
+
+    cues, ref = example()
+    return align(cues, ref, Config(window_ms=8000, max_shift_ms=2200), **kwargs)
+
+
+def test_add_and_remove():
+    fit = fit_example()
+    assert [s.offset for s in fit.steps] == [600, 1800, -400]
+    assert all(s.score == pytest.approx(1) for s in fit.steps)

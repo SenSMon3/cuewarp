@@ -5,6 +5,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import numpy as np
+
+from . import match, path
+from .track import Cue, validate
+
 
 @dataclass(frozen=True)
 class Config:
@@ -30,3 +35,41 @@ class Config:
     @property
     def radius(self):
         return self.max_shift_ms // self.tick_ms
+
+
+@dataclass(frozen=True)
+class Estimate:
+    window: match.Window
+    offset: int
+    score: float
+    margin: float
+
+
+@dataclass(frozen=True)
+class Fit:
+    steps: list[Estimate]
+    global_offset: int | None
+    duration: int
+
+
+def align(cues: list[Cue], reference, config=Config()) -> Fit:
+    validate(cues)
+    samples = np.asarray(reference)
+    if samples.ndim != 1 or not len(samples) or not np.isin(samples, [0, 1]).all():
+        raise ValueError("expected a nonempty binary speech track")
+    blocks = match.windows(cues, config.window_ms)
+    tick, radius = config.tick_ms, config.radius
+    rows = match.matrix(cues, blocks, samples, tick, radius)
+    global_lag = path.baseline(rows)
+    gaps = [(b.start - a.end) // tick for a, b in zip(blocks, blocks[1:])]
+    scores = path.prefer_short_shifts(rows)
+    route = path.solve(scores, gaps, config.penalty)
+    steps = []
+    for i, (block, idx) in enumerate(zip(blocks, route)):
+        gap = match.margin(rows[i], idx, max(1, 400 // tick))
+        score = float(rows[i, idx])
+        offset = (idx - radius) * tick
+        step = Estimate(block, offset, score, gap)
+        steps.append(step)
+    single = None if global_lag is None else (global_lag - radius) * tick
+    return Fit(steps, single, len(samples) * tick)
