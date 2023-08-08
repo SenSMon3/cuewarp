@@ -56,6 +56,10 @@ class Fit:
     def uncertain(self):
         return [i for i, step in enumerate(self.steps) if step.flags]
 
+    @property
+    def changes(self):
+        return sum(a.offset != b.offset for a, b in zip(self.steps, self.steps[1:]))
+
 
 def diagnose(config, score, gap, index, row):
     flags = []
@@ -115,3 +119,13 @@ def apply(cues: list[Cue], fit: Fit, *, accept_weak=False) -> list[Cue]:
         raise ValueError("missing subtitle cues")
     validate(corrected)
     return corrected
+
+
+def summary(fit):
+    return {
+        "windows": len(fit.steps),
+        "changes": fit.changes,
+        "review": len(fit.uncertain),
+        "global_ms": fit.global_offset,
+        "mean_score": round(sum(s.score for s in fit.steps) / len(fit.steps), 5),
+    }

@@ -67,3 +67,9 @@ def test_apply():
     assert apply(cues, weak, accept_weak=True) == cues
     with pytest.raises(ValueError):
         apply(cues[:-1], fit_example())
+
+
+def test_summary():
+    from cuewarp.align import summary
+
+    assert summary(fit_example())["changes"] == 2
