@@ -54,3 +54,16 @@ def test_low_evidence():
     fit = align(cues, repeated, Config(max_shift_ms=2000))
     assert "ambiguous" in fit.steps[0].flags
     assert "at search limit" in fit.steps[0].flags
+
+
+def test_apply():
+    from cuewarp.align import align, apply
+
+    cues, ref = example()
+    assert apply(cues, fit_example())[4].start == 13800
+    weak = align(cues, np.zeros_like(ref))
+    with pytest.raises(ValueError, match="review"):
+        apply(cues, weak)
+    assert apply(cues, weak, accept_weak=True) == cues
+    with pytest.raises(ValueError):
+        apply(cues[:-1], fit_example())

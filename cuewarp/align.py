@@ -52,6 +52,10 @@ class Fit:
     global_offset: int | None
     duration: int
 
+    @property
+    def uncertain(self):
+        return [i for i, step in enumerate(self.steps) if step.flags]
+
 
 def diagnose(config, score, gap, index, row):
     flags = []
@@ -85,3 +89,29 @@ def align(cues: list[Cue], reference, config=Config()) -> Fit:
         steps.append(step)
     single = None if global_lag is None else (global_lag - radius) * tick
     return Fit(steps, single, len(samples) * tick)
+
+
+def apply(cues: list[Cue], fit: Fit, *, accept_weak=False) -> list[Cue]:
+    if fit.uncertain and not accept_weak:
+        raise ValueError("review flagged windows before applying the edit")
+    corrected = []
+    last_end = 0
+    for step in fit.steps:
+        w = step.window
+        if (
+            w.first != len(corrected)
+            or not w.first < w.stop <= len(cues)
+            or cues[w.first].start != w.start
+            or max(c.end for c in cues[w.first : w.stop]) != w.end
+        ):
+            raise ValueError("cue boundaries differ from the fit")
+        if w.end + step.offset > fit.duration:
+            raise ValueError("edit extends past the recording")
+        if corrected and w.start + step.offset < last_end:
+            raise ValueError("edit crosses an adjacent group")
+        corrected.extend(c.moved(step.offset) for c in cues[w.first : w.stop])
+        last_end = w.end + step.offset
+    if len(corrected) != len(cues):
+        raise ValueError("missing subtitle cues")
+    validate(corrected)
+    return corrected
