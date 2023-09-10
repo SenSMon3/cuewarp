@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -72,7 +72,7 @@ def diagnose(config, score, gap, index, row):
     return tuple(flags)
 
 
-def align(cues: list[Cue], reference, config=Config()) -> Fit:
+def align(cues: list[Cue], reference, config=Config(), *, locks=None) -> Fit:
     validate(cues)
     samples = np.asarray(reference)
     if samples.ndim != 1 or not len(samples) or not np.isin(samples, [0, 1]).all():
@@ -83,6 +83,13 @@ def align(cues: list[Cue], reference, config=Config()) -> Fit:
     global_lag = path.baseline(rows)
     gaps = [(b.start - a.end) // tick for a, b in zip(blocks, blocks[1:])]
     scores = path.prefer_short_shifts(rows)
+    locks = {} if locks is None else dict(locks)
+    for i, offset in locks.items():
+        if type(i) is not int or not 0 <= i < len(blocks):
+            raise ValueError("locked window does not exist")
+        if type(offset) is not int or offset % tick or abs(offset) > radius * tick:
+            raise ValueError("locked offset must be in range and on the frame grid")
+        scores[i, np.arange(scores.shape[1]) != radius + offset // tick] = -np.inf
     route = path.solve(scores, gaps, config.penalty)
     steps = []
     for i, (block, idx) in enumerate(zip(blocks, route)):
@@ -90,6 +97,8 @@ def align(cues: list[Cue], reference, config=Config()) -> Fit:
         score = float(rows[i, idx])
         offset = (idx - radius) * tick
         step = Estimate(block, offset, score, gap, diagnose(config, score, gap, idx, rows[i]))
+        if i in locks:
+            step = replace(step, flags=())
         steps.append(step)
     single = None if global_lag is None else (global_lag - radius) * tick
     return Fit(steps, single, len(samples) * tick)

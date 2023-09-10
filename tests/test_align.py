@@ -73,3 +73,11 @@ def test_summary():
     from cuewarp.align import summary
 
     assert summary(fit_example())["changes"] == 2
+
+
+def test_pin():
+    fit = fit_example(locks={1: 780})
+    assert fit.steps[1].offset == 780 and not fit.steps[1].flags
+    for bad in ({4: 0}, {0: 25}, {1: -9900}):
+        with pytest.raises(ValueError):
+            fit_example(locks=bad)
