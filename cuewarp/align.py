@@ -79,6 +79,12 @@ def align(cues: list[Cue], reference, config=Config(), *, locks=None) -> Fit:
         raise ValueError("expected a nonempty binary speech track")
     blocks = match.windows(cues, config.window_ms)
     tick, radius = config.tick_ms, config.radius
+    if len(blocks) * (2 * radius + 1) > 6_000_000:
+        raise ValueError("score grid too large, use longer windows or a smaller search")
+    if len(samples) > 4_320_000:
+        raise ValueError("recording exceeds the frame limit")
+    if any(w.end - w.start > 1_800_000 for w in blocks):
+        raise ValueError("an inseparable group is longer than 30 minutes")
     rows = match.matrix(cues, blocks, samples, tick, radius)
     global_lag = path.baseline(rows)
     gaps = [(b.start - a.end) // tick for a, b in zip(blocks, blocks[1:])]

@@ -81,3 +81,19 @@ def test_pin():
     for bad in ({4: 0}, {0: 25}, {1: -9900}):
         with pytest.raises(ValueError):
             fit_example(locks=bad)
+
+
+def test_limits():
+    from cuewarp.align import align
+
+    with pytest.raises(ValueError, match="too large"):
+        align(
+            [Cue(10000 * i, 10000 * i + 200, "x") for i in range(600)],
+            [1, 0],
+            Config(window_ms=1000, max_shift_ms=180000, tick_ms=10),
+        )
+    with pytest.raises(ValueError, match="group"):
+        align([Cue(0, 5000000, ".")], [1, 0])
+    for bad in ([], [1, 2], [np.nan], [[1]]):
+        with pytest.raises(ValueError):
+            align([Cue(0, 300, ".")], bad)
