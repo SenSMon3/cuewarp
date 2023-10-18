@@ -1,0 +1,22 @@
+"""Read one audio stream in bounded chunks, without loading the whole movie."""
+
+from __future__ import annotations
+
+RATE = 16_000
+
+
+def frames(chunks, tick_ms):
+    if tick_ms not in (10, 20, 30):
+        raise ValueError("unsupported frame duration")
+    size = RATE * tick_ms * 2 // 1000
+    tail = b""
+    for chunk in chunks:
+        buf = tail + chunk
+        stop = len(buf) - len(buf) % size
+        for start in range(0, stop, size):
+            yield buf[start : start + size]
+        tail = buf[stop:]
+    if len(tail) % 2:
+        raise ValueError("unpaired byte in PCM input")
+    if tail:
+        yield tail.ljust(size, b"\0")
