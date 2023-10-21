@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import numpy as np
+
 RATE = 16_000
 
 
@@ -20,3 +22,14 @@ def frames(chunks, tick_ms):
         raise ValueError("unpaired byte in PCM input")
     if tail:
         yield tail.ljust(size, b"\0")
+
+
+def smooth(trace, radius=2):
+    bits = np.asarray(trace, dtype=bool)
+    if radius < 0 or radius > 50 or bits.ndim != 1:
+        raise ValueError("invalid smoothing radius or shape")
+    if not len(bits) or not radius:
+        return bits.copy()
+    prefix = np.pad(bits, (radius + 1, radius)).cumsum()
+    size = radius * 2 + 1
+    return prefix[size:] - prefix[:-size] > radius

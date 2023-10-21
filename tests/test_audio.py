@@ -10,3 +10,8 @@ def test_byte_boundaries(ms):
     assert b"".join(blocks)[: len(raw)] == raw
     with pytest.raises(ValueError, match="byte"):
         list(audio.frames([b"a"], ms))
+
+
+def test_filter():
+    assert audio.smooth([0, 1, 0, 0, 1, 1, 0, 1, 1], 1).tolist() == [0, 0, 0, 0, 1, 1, 1, 1, 1]
+    assert audio.smooth([0, 1, 0], 0).tolist() == [0, 1, 0]
