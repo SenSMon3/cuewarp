@@ -43,3 +43,14 @@ def test_limit():
         audio.detect([bytes(32000)], 10, on, limit=2)
     with pytest.raises(ValueError, match="empty"):
         audio.detect([], 20, on)
+
+
+def test_resample(tmp_path):
+    import shutil
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg unavailable")
+    wav = fixture(tmp_path / "some space.wav", 44100)
+    assert len(b"".join(audio.ffmpeg_chunks(wav))) == 32000
+    with pytest.raises(ValueError, match="FFmpeg"):
+        list(audio.ffmpeg_chunks(wav, stream=5))

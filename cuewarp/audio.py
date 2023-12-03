@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import subprocess
+import tempfile
 import wave
+from pathlib import Path
 
 import numpy as np
 
@@ -63,3 +66,51 @@ def detect(chunks, tick_ms, classifier, *, limit=4_320_000):
     if not bits:
         raise ValueError("empty audio stream")
     return np.frombuffer(bits, dtype=np.bool_)
+
+
+def ffmpeg_chunks(filename, stream=0):
+    if type(stream) is not int or stream < 0:
+        raise ValueError("stream must be a non-negative audio index")
+    path = Path(filename).resolve(strict=True)
+    if not path.is_file():
+        raise ValueError("expected a local media file")
+    command = [
+        "ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-i",
+        str(path),
+        "-map",
+        f"0:a:{stream}",
+        "-vn",
+        "-sn",
+        "-dn",
+        "-ac",
+        "1",
+        "-ar",
+        str(RATE),
+        "-f",
+        "s16le",
+        "pipe:1",
+    ]
+    with tempfile.TemporaryFile() as log:
+        try:
+            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=log)
+        except FileNotFoundError as exc:
+            raise ValueError("install FFmpeg or use a 16 kHz mono PCM WAV") from exc
+        try:
+            while chunk := proc.stdout.read(32768):
+                yield chunk
+            if proc.wait():
+                log.seek(0)
+                msg = log.read(400).decode(errors="replace").strip()
+                raise ValueError("FFmpeg failed: " + msg)
+        finally:
+            proc.stdout.close()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
