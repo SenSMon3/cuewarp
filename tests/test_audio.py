@@ -15,3 +15,20 @@ def test_byte_boundaries(ms):
 def test_filter():
     assert audio.smooth([0, 1, 0, 0, 1, 1, 0, 1, 1], 1).tolist() == [0, 0, 0, 0, 1, 1, 1, 1, 1]
     assert audio.smooth([0, 1, 0], 0).tolist() == [0, 1, 0]
+
+
+def fixture(path, rate=16000):
+    import wave
+
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(bytes(rate * 2))
+    return path
+
+
+def test_wav(tmp_path):
+    assert len(b"".join(audio.wav_chunks(fixture(tmp_path / "a.wav")))) == 32000
+    with pytest.raises(ValueError, match="16 kHz"):
+        list(audio.wav_chunks(fixture(tmp_path / "b.wav", 44100)))

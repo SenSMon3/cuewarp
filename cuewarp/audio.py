@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import wave
+
 import numpy as np
 
 RATE = 16_000
@@ -33,3 +35,20 @@ def smooth(trace, radius=2):
     prefix = np.pad(bits, (radius + 1, radius)).cumsum()
     size = radius * 2 + 1
     return prefix[size:] - prefix[:-size] > radius
+
+
+def wav_chunks(filename):
+    try:
+        with wave.open(str(filename), "rb") as audio:
+            if (audio.getnchannels(), audio.getsampwidth(), audio.getframerate()) != (
+                1,
+                2,
+                RATE,
+            ):
+                raise ValueError(
+                    "expected mono 16-bit 16 kHz PCM WAV, use FFmpeg to convert it"
+                )
+            while block := audio.readframes(16384):
+                yield block
+    except (wave.Error, EOFError) as exc:
+        raise ValueError("invalid WAV file") from exc
