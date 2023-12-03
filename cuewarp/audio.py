@@ -52,3 +52,14 @@ def wav_chunks(filename):
                 yield block
     except (wave.Error, EOFError) as exc:
         raise ValueError("invalid WAV file") from exc
+
+
+def detect(chunks, tick_ms, classifier, *, limit=4_320_000):
+    bits = bytearray()
+    for data in frames(chunks, tick_ms):
+        if len(bits) >= limit:
+            raise ValueError("audio exceeds the frame limit")
+        bits.append(bool(classifier(data, RATE)))
+    if not bits:
+        raise ValueError("empty audio stream")
+    return np.frombuffer(bits, dtype=np.bool_)

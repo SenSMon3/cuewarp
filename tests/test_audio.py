@@ -32,3 +32,14 @@ def test_wav(tmp_path):
     assert len(b"".join(audio.wav_chunks(fixture(tmp_path / "a.wav")))) == 32000
     with pytest.raises(ValueError, match="16 kHz"):
         list(audio.wav_chunks(fixture(tmp_path / "b.wav", 44100)))
+
+
+def test_limit():
+    def on(data, rate):
+        return data[0] == 1 and rate == 16000
+
+    assert audio.detect([b"\x01" + bytes(1279)], 20, on).tolist() == [1, 0]
+    with pytest.raises(ValueError, match="limit"):
+        audio.detect([bytes(32000)], 10, on, limit=2)
+    with pytest.raises(ValueError, match="empty"):
+        audio.detect([], 20, on)
