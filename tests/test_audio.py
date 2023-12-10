@@ -54,3 +54,9 @@ def test_resample(tmp_path):
     assert len(b"".join(audio.ffmpeg_chunks(wav))) == 32000
     with pytest.raises(ValueError, match="FFmpeg"):
         list(audio.ffmpeg_chunks(wav, stream=5))
+
+
+def test_webrtc(tmp_path):
+    pytest.importorskip("webrtcvad")
+    bits = audio.listen(fixture(tmp_path / "silence.wav"), 20)
+    assert len(bits) == 50 and not bits.any()

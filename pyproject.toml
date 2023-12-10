@@ -14,6 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+audio = ["webrtcvad-wheels>=2.0.10,<3"]
 
 [tool.setuptools]
 packages = ["cuewarp"]

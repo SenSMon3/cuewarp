@@ -114,3 +114,22 @@ def ffmpeg_chunks(filename, stream=0):
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+
+
+def listen(filename, tick_ms, *, mode=2, stream=0, decoder="auto", radius=2):
+    try:
+        import webrtcvad
+    except ImportError as exc:
+        raise ValueError("install the audio extra with pip install '.[audio]'") from exc
+    if mode not in (0, 1, 2, 3) or decoder not in ("auto", "wav", "ffmpeg"):
+        raise ValueError("invalid VAD mode or decoder")
+    direct = decoder == "wav" or (
+        decoder == "auto" and Path(filename).suffix.lower() == ".wav" and stream == 0
+    )
+    if direct and stream != 0:
+        raise ValueError("the WAV decoder has only one stream")
+    chunks = wav_chunks(filename) if direct else ffmpeg_chunks(filename, stream)
+    try:
+        return smooth(detect(chunks, tick_ms, webrtcvad.Vad(mode).is_speech), radius)
+    finally:
+        chunks.close()
