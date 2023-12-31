@@ -60,3 +60,10 @@ def test_webrtc(tmp_path):
     pytest.importorskip("webrtcvad")
     bits = audio.listen(fixture(tmp_path / "silence.wav"), 20)
     assert len(bits) == 50 and not bits.any()
+
+
+def test_every_split():
+    raw = bytes(range(256)) * 9
+    expected = list(audio.frames([raw], 20))
+    for n in range(len(raw) + 1):
+        assert list(audio.frames([raw[:n], raw[n:]], 20)) == expected
