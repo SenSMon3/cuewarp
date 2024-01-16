@@ -17,3 +17,29 @@ def trace(bits, tick_ms):
         "frames": len(bits),
         "speech": ranges(bits),
     }
+
+
+def restore(obj):
+    if not isinstance(obj, dict) or obj.get("format") != "cuewarp-speech/1":
+        raise ValueError("unknown speech format")
+    tick, size = obj.get("tick_ms"), obj.get("frames")
+    if type(tick) is not int or tick not in (10, 20, 30):
+        raise ValueError("invalid speech frame size")
+    if type(size) is not int or not 1 <= size <= 4_320_000:
+        raise ValueError("invalid speech length")
+    spans = obj.get("speech")
+    if not isinstance(spans, list) or len(spans) > size:
+        raise ValueError("invalid speech intervals")
+    bits = np.zeros(size, dtype=bool)
+    end = 0
+    for span in spans:
+        if (
+            not isinstance(span, list)
+            or len(span) != 2
+            or any(type(v) is not int for v in span)
+            or not end <= span[0] < span[1] <= size
+        ):
+            raise ValueError("speech intervals must be ordered, disjoint and in range")
+        start, end = span
+        bits[start:end] = True
+    return bits, tick
