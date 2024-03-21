@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 
@@ -43,3 +45,7 @@ def restore(obj):
         start, end = span
         bits[start:end] = True
     return bits, tick
+
+
+def encode(data):
+    return json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n"

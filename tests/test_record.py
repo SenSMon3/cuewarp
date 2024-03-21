@@ -20,3 +20,8 @@ def test_validation():
     ):
         with pytest.raises(ValueError):
             record.restore(raw | change)
+
+
+def test_nonfinite():
+    with pytest.raises(ValueError):
+        record.encode({"number": float("nan")})
