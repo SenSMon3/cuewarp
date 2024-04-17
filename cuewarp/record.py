@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
+from pathlib import Path
 
 import numpy as np
 
@@ -75,3 +76,18 @@ def report(fit, config, locks, ratio):
         "summary": summary(fit),
         "windows": rows,
     }
+
+
+def write_new(outputs):
+    """Preflight every destination, then rely on exclusive create for races."""
+    paths = [Path(p).resolve() for p, _ in outputs]
+    if len(set(paths)) != len(paths):
+        raise ValueError("duplicate output path")
+    for dest in paths:
+        if dest.exists():
+            raise FileExistsError(f"file exists: {dest}")
+        if not dest.parent.is_dir():
+            raise ValueError(f"missing directory: {dest.parent}")
+    for original, text in outputs:
+        with Path(original).open("x", encoding="utf-8", newline="") as handle:
+            handle.write(text)

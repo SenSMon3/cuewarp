@@ -36,3 +36,16 @@ def test_report():
     info = record.report(align([item], [1, 0], config), config, {0: 0}, (1, 1))
     assert "private words" not in record.encode(info)
     assert info["windows"][0]["locked"]
+
+
+def test_paths(tmp_path):
+    dest = tmp_path / "first"
+    existing = tmp_path / "other"
+    existing.write_bytes(b"text")
+    with pytest.raises(FileExistsError):
+        record.write_new([(dest, "start"), (existing, "end")])
+    assert not dest.exists()
+    with pytest.raises(ValueError):
+        record.write_new([(dest, "start"), (dest, "end")])
+    record.write_new([(dest, "a\nb\n")])
+    assert dest.read_bytes() == b"a\nb\n" and existing.read_bytes() == b"text"
