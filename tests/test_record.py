@@ -25,3 +25,14 @@ def test_validation():
 def test_nonfinite():
     with pytest.raises(ValueError):
         record.encode({"number": float("nan")})
+
+
+def test_report():
+    from cuewarp import Cue
+    from cuewarp.align import Config, align
+
+    config = Config()
+    item = Cue(0, 20, "private words")
+    info = record.report(align([item], [1, 0], config), config, {0: 0}, (1, 1))
+    assert "private words" not in record.encode(info)
+    assert info["windows"][0]["locked"]

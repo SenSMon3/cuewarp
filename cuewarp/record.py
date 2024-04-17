@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 
 import numpy as np
+
+from .align import summary
 
 
 def ranges(bits):
@@ -49,3 +52,26 @@ def restore(obj):
 
 def encode(data):
     return json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+
+
+def report(fit, config, locks, ratio):
+    rows = []
+    for i, step in enumerate(fit.steps):
+        rows.append(
+            {
+                **asdict(step.window),
+                "offset_ms": step.offset,
+                "score": round(step.score, 5),
+                "margin": round(step.margin, 5),
+                "flags": list(step.flags),
+                "locked": i in locks,
+            }
+        )
+    return {
+        "format": "cuewarp-map/1",
+        "duration_ms": fit.duration,
+        "config": asdict(config),
+        "ratio": list(ratio),
+        "summary": summary(fit),
+        "windows": rows,
+    }
