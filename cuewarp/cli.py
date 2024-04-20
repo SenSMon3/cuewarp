@@ -1,7 +1,9 @@
 """Command line front end for the detector and alignment solver."""
 
 import argparse
+import json
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 from . import audio, record
@@ -18,6 +20,22 @@ def capture(args):
     return audio.listen(
         args.reference, args.tick, mode=args.mode, decoder=args.decoder, stream=args.stream
     )
+
+
+def clock(text):
+    try:
+        ratio = Fraction(text)
+        if not 0.5 <= ratio <= 2:
+            raise ValueError
+        return ratio.numerator, ratio.denominator
+    except (ZeroDivisionError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("expected a ratio between 1/2 and 2") from exc
+
+
+def read_reference(args):
+    if args.reference.suffix.lower() == ".json":
+        return record.restore(json.loads(args.reference.read_text("utf-8")))
+    return capture(args), args.tick
 
 
 def main(argv=None):
