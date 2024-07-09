@@ -7,6 +7,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import audio, record
+from .align import Config, align
+from .track import loads, rescale
 
 
 def decoder_flags(parser):
@@ -38,6 +40,21 @@ def read_reference(args):
     return capture(args), args.tick
 
 
+def run_fit(args):
+    cues = rescale(loads(args.subtitles.read_text("utf-8-sig")), *args.rate)
+    bits, tick = read_reference(args)
+    config = Config(tick, args.window, args.search, args.penalty)
+    locks = {}
+    fit = align(cues, bits, config, locks=locks)
+    info = record.report(fit, config, locks, args.rate)
+    outputs = []
+    if args.report:
+        outputs.append((args.report, record.encode(info)))
+    record.write_new(outputs)
+    print(record.encode(info), end="")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="cuewarp", description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -45,8 +62,19 @@ def main(argv=None):
     vad.add_argument("reference", type=Path)
     vad.add_argument("-o", "--output", type=Path, required=True)
     decoder_flags(vad)
+    fit = commands.add_parser("fit", help="compare subtitle timing with speech")
+    fit.add_argument("subtitles", type=Path)
+    fit.add_argument("reference", type=Path, help="speech JSON or local media")
+    fit.add_argument("--window", type=int, default=30000, help="target window in ms")
+    fit.add_argument("--search", type=int, default=8000, help="maximum offset in ms")
+    fit.add_argument("--penalty", type=float, default=0.28, help="cost of switching shifts")
+    fit.add_argument("--rate", type=clock, default="1", help="scale timestamps before fitting")
+    fit.add_argument("--report", type=Path, help="save a copy of the edit map")
+    decoder_flags(fit)
     args = parser.parse_args(argv)
     try:
+        if args.action == "fit":
+            return run_fit(args)
         bits = capture(args)
         record.write_new([(args.output, record.encode(record.trace(bits, args.tick)))])
         return 0

@@ -15,3 +15,19 @@ def test_rates():
     for bad in ["0", "12/0", "a", "0.1"]:
         with pytest.raises(ArgumentTypeError):
             cli.clock(bad)
+
+
+@pytest.fixture
+def sample(tmp_path):
+    source, mask = tmp_path / "orig.srt", tmp_path / "trace.json"
+    source.write_text("1\n00:00:01,000 --> 00:00:01,600\nHello\n\n", "utf-8")
+    bits = [0] * 70 + [1] * 30 + [0] * 50
+    mask.write_text(cli.record.encode(cli.record.trace(bits, 20)), "utf-8")
+    return ["fit", str(source), str(mask)]
+
+
+def test_preview(sample, tmp_path, capsys):
+    assert cli.main(sample) == 0
+    info = cli.json.loads(capsys.readouterr().out)
+    assert info["windows"][0]["offset_ms"] == 400
+    assert len(list(tmp_path.iterdir())) == 2
