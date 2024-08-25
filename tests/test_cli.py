@@ -31,3 +31,10 @@ def test_preview(sample, tmp_path, capsys):
     info = cli.json.loads(capsys.readouterr().out)
     assert info["windows"][0]["offset_ms"] == 400
     assert len(list(tmp_path.iterdir())) == 2
+
+
+def test_locks():
+    assert cli.parse_locks(["4=-460"]) == {3: -460}
+    for bad in [["0=3"], ["1=4", "1=4"], ["3=4=9"]]:
+        with pytest.raises(ValueError):
+            cli.parse_locks(bad)

@@ -40,11 +40,24 @@ def read_reference(args):
     return capture(args), args.tick
 
 
+def parse_locks(values):
+    locks = {}
+    for pair in values:
+        try:
+            number, shift = map(int, pair.split("="))
+        except ValueError as exc:
+            raise ValueError("use --lock WINDOW=OFFSET_MS") from exc
+        if number < 1 or number - 1 in locks:
+            raise ValueError("window numbers start at 1 and cannot repeat")
+        locks[number - 1] = shift
+    return locks
+
+
 def run_fit(args):
     cues = rescale(loads(args.subtitles.read_text("utf-8-sig")), *args.rate)
     bits, tick = read_reference(args)
     config = Config(tick, args.window, args.search, args.penalty)
-    locks = {}
+    locks = parse_locks(args.lock)
     fit = align(cues, bits, config, locks=locks)
     info = record.report(fit, config, locks, args.rate)
     outputs = []
@@ -70,6 +83,7 @@ def main(argv=None):
     fit.add_argument("--penalty", type=float, default=0.28, help="cost of switching shifts")
     fit.add_argument("--rate", type=clock, default="1", help="scale timestamps before fitting")
     fit.add_argument("--report", type=Path, help="save a copy of the edit map")
+    fit.add_argument("--lock", action="append", default=[], metavar="WINDOW=OFFSET_MS")
     decoder_flags(fit)
     args = parser.parse_args(argv)
     try:
