@@ -55,3 +55,8 @@ def test_recovery(sample, tmp_path):
     assert cli.main(args) == 2 and not dest.exists()
     assert cli.main(args + ["--lock", "1=200"]) == 0
     assert "00:00:01,200" in dest.read_text()
+
+
+def test_short(sample, tmp_path):
+    (tmp_path / "trace.json").write_text(cli.record.encode(cli.record.trace([1], 20)), "utf-8")
+    assert cli.main(sample + ["--accept-weak"]) == 1
