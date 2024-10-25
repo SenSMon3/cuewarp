@@ -46,3 +46,12 @@ def test_write_srt(sample, tmp_path):
     assert cli.main(args) == 0
     assert "00:00:01,400" in output.read_text()
     assert cli.main(args) == 1
+
+
+def test_recovery(sample, tmp_path):
+    mask, dest = tmp_path / "trace.json", tmp_path / "out.srt"
+    mask.write_text(cli.record.encode(cli.record.trace([0] * 150, 20)), "utf-8")
+    args = sample + ["-o", str(dest)]
+    assert cli.main(args) == 2 and not dest.exists()
+    assert cli.main(args + ["--lock", "1=200"]) == 0
+    assert "00:00:01,200" in dest.read_text()
