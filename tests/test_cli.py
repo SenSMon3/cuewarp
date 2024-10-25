@@ -38,3 +38,11 @@ def test_locks():
     for bad in [["0=3"], ["1=4", "1=4"], ["3=4=9"]]:
         with pytest.raises(ValueError):
             cli.parse_locks(bad)
+
+
+def test_write_srt(sample, tmp_path):
+    output = tmp_path / "adjusted.srt"
+    args = sample + ["-o", str(output)]
+    assert cli.main(args) == 0
+    assert "00:00:01,400" in output.read_text()
+    assert cli.main(args) == 1

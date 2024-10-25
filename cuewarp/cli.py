@@ -7,8 +7,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from . import audio, record
-from .align import Config, align
-from .track import loads, rescale
+from .align import Config, align, apply
+from .track import dumps, loads, rescale
 
 
 def decoder_flags(parser):
@@ -63,8 +63,13 @@ def run_fit(args):
     outputs = []
     if args.report:
         outputs.append((args.report, record.encode(info)))
+    if args.output and (not fit.uncertain or args.accept_weak):
+        outputs.append((args.output, dumps(apply(cues, fit, accept_weak=args.accept_weak))))
     record.write_new(outputs)
     print(record.encode(info), end="")
+    if fit.uncertain and not args.accept_weak:
+        print("Review flagged windows. No subtitles written.", file=sys.stderr)
+        return 2
     return 0
 
 
@@ -84,6 +89,8 @@ def main(argv=None):
     fit.add_argument("--rate", type=clock, default="1", help="scale timestamps before fitting")
     fit.add_argument("--report", type=Path, help="save a copy of the edit map")
     fit.add_argument("--lock", action="append", default=[], metavar="WINDOW=OFFSET_MS")
+    fit.add_argument("-o", "--output", type=Path, help="write adjusted SRT")
+    fit.add_argument("--accept-weak", action="store_true", help="allow flagged edits")
     decoder_flags(fit)
     args = parser.parse_args(argv)
     try:
