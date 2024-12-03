@@ -26,3 +26,15 @@ def test_random_cuts(seed):
     cues, signal, truth = scenes(np.random.default_rng(seed))
     fit = align(cues, signal, Config(window_ms=12500, max_shift_ms=2000, penalty=0))
     assert [s.offset for s in fit.steps] == truth
+
+
+def test_noise():
+    rng = np.random.default_rng(725)
+    errors = []
+    for _ in range(20):
+        cues, bits, truth = scenes(rng)
+        bits ^= rng.random(len(bits)) < 0.08
+        fit = align(cues, bits, Config(window_ms=12500, max_shift_ms=2000, penalty=0.1))
+        assert len(fit.steps) == len(truth)
+        errors.extend(abs(s.offset - t) for s, t in zip(fit.steps, truth))
+    assert np.quantile(errors, 0.95) <= 40
