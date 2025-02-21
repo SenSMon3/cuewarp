@@ -1,5 +1,3 @@
 # Cuewarp
 
-Subtitle timing experiments for different cuts of the same film.
-
-Run `python -m pip install -e ".[test]"` and `python -m pytest`.
+A single offset works until someone cuts a scene. Cuewarp looks for pauses in the subtitles, matches each stretch against speech and keeps the lines in order.
