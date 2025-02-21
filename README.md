@@ -10,3 +10,5 @@ Use Python 3.10 or newer from the repository root.
 python -m pip install -e ".[test]"
 cuewarp fit examples/train.srt examples/speech.json --window 14500 --search 3800
 ~~~
+
+The [source](examples/train.srt) has 15 cues. The [output](examples/adjusted.srt) uses three offsets. [map.json](examples/map.json) includes scores and runner-up margins.

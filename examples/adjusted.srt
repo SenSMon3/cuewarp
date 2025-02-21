@@ -1,0 +1,60 @@
+1
+00:00:02,680 --> 00:00:04,560
+The ticket machine is out of paper.
+
+2
+00:00:05,320 --> 00:00:06,500
+Try the other side.
+
+3
+00:00:06,880 --> 00:00:07,420
+I did.
+
+4
+00:00:08,640 --> 00:00:12,120
+Give me a second. The card reader takes a while.
+
+5
+00:00:12,660 --> 00:00:13,840
+It worked this time.
+
+6
+00:00:23,200 --> 00:00:24,240
+Which platform?
+
+7
+00:00:24,920 --> 00:00:26,760
+The notice board still says seven.
+
+8
+00:00:28,140 --> 00:00:29,560
+That train is running late.
+
+9
+00:00:30,180 --> 00:00:31,680
+Check the number on the ticket.
+
+10
+00:00:32,460 --> 00:00:33,860
+Here comes the conductor.
+
+11
+00:00:39,020 --> 00:00:40,500
+There is a seat by the window.
+
+12
+00:00:41,840 --> 00:00:42,700
+Is it taken?
+
+13
+00:00:43,540 --> 00:00:45,620
+I think the coat belongs to that man.
+
+14
+00:00:46,040 --> 00:00:47,360
+We can sit over here.
+
+15
+00:00:48,520 --> 00:00:50,000
+Let me put this on the rack.
+
