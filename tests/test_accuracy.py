@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 from cuewarp import Cue
@@ -38,3 +40,16 @@ def test_noise():
         assert len(fit.steps) == len(truth)
         errors.extend(abs(s.offset - t) for s, t in zip(fit.steps, truth))
     assert np.quantile(errors, 0.95) <= 40
+
+
+def test_checked_in_sample():
+    import json
+
+    from cuewarp.record import report, restore
+    from cuewarp.track import loads
+
+    folder = Path(__file__).resolve().parents[1] / "examples"
+    bits, tick = restore(json.loads((folder / "speech.json").read_text("utf-8")))
+    cfg = Config(tick, window_ms=14500, max_shift_ms=3800)
+    fit = align(loads((folder / "train.srt").read_text("utf-8")), bits, cfg)
+    assert report(fit, cfg, {}, (1, 1)) == json.loads((folder / "map.json").read_text("utf-8"))
