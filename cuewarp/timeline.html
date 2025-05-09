@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuewarp · Timing review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--dim:#a3afc3;--line:#314054;--text:#ebf1f8;--signal:#79e4c5;--gold:#ffc180;--purple:#adabff}
+body{margin:0;background:#10161f;color:var(--text);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1110px;margin:auto;padding:38px 44px 40px}
+header,.row,footer,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
+.brand{font-size:19px;font-weight:700;display:flex;align-items:center;gap:11px;letter-spacing:-.45px}
+.brand svg{color:var(--signal)}
+small,.nums,h2,.tag,.axis{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+.tag,small,h2{font-size:12px;color:var(--dim);letter-spacing:1px}
+h2{margin:0;text-transform:uppercase;font-weight:500}
+h1{font-size:clamp(26px,3.3vw,38px);margin:0;line-height:1.2;letter-spacing:-1.15px;font-weight:600}
+h1 span{color:var(--signal)}
+p{margin:6px 0;color:var(--dim)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:7px;min-height:42px;padding:6px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){background:#273349}
+button:focus-visible{outline:3px solid var(--gold)}
+button[aria-pressed=true]{background:#283852;border-color:#7188a7;color:white}
+section{background:#161f2c;margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:24px 26px}
+.track,.scale{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:center}
+.track{min-height:56px}
+.track + .track{border-top:1px solid #263346}
+.plot,.axis{position:relative;height:55px;background:repeating-linear-gradient(to right,#2d3b4f 0 1px,transparent 1px 20%)}
+.axis{height:28px;background:none;color:var(--dim);font-size:12px}
+.axis span{position:absolute;top:6px;transform:translateX(-50%)}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.plot b{position:absolute;top:15px;height:25px;background:currentColor;border-radius:3px;min-width:1px}
+#speech{color:var(--signal)}
+#source{color:var(--gold)}
+#result{color:var(--purple)}
+#speech .plot b{height:31px;top:12px}
+.meta{margin-bottom:20px}
+#caption{font-size:13px;color:var(--dim)}
+footer{margin-top:16px;color:var(--dim);font-size:13px}
+</style>
+<main>
+<header>
+  <div class="brand"><svg width="28" height="25" viewBox="0 0 28 25" aria-hidden="true"><path d="M1 9h5v7H1zM9 3h4v19H9zM16 7h4v11h-4zM23 1h4v23h-4z" fill="currentColor"/></svg>Cuewarp</div>
+  <div class="tag" id="totals"></div>
+</header>
+<div class="row">
+  <div>
+    <h1 id="title">Subtitle timing</h1>
+    <p id="details"></p>
+  </div>
+</div>
+<section aria-label="Overlay review">
+  <div class="meta"><h2>Speech and subtitles</h2><span id="caption" class="nums"></span></div>
+  <div class="track" id="speech"><span>Speech</span><div class="plot"></div></div>
+  <div class="track" id="source"><span>Original</span><div class="plot"></div></div>
+  <div class="track" id="result"><span>Adjusted</span><div class="plot"></div></div>
+  <div class="scale"><span></span><div id="ticks" class="axis"></div></div>
+</section>
+</main>
+<script type="application/json" id="sample">%%MAP%%</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#sample").textContent);
+const el = id => document.getElementById(id);
+const tm = ms => (ms / 1000).toFixed(2) + "s";
+const signed = ms => (ms > 0 ? "+" : "") + ms + " ms";
+let index = 0, single = false;
+el("totals").textContent = data.cues.length + " CUES  /  " + tm(data.duration_ms);
+function plot(id, pairs, low, high) {
+  const bars = document.querySelector("#" + id + " .plot");
+  bars.replaceChildren();
+  for (const [a,b] of pairs) {
+    if (b <= low || a >= high) continue;
+    const mark = document.createElement("b");
+    mark.style.left = 100 * (Math.max(a,low)-low)/(high-low) + "%";
+    mark.style.width = 100 * (Math.min(b,high)-Math.max(a,low))/(high-low) + "%";
+    mark.title = tm(a) + " – " + tm(b);
+    bars.append(mark);
+  }
+}
+function draw() {
+  const w = data.windows[index];
+  const global = data.summary.global_ms;
+  const shift = single ? global : w.offset_ms;
+  const orig = data.cues.slice(w.first,w.stop);
+  const low = Math.max(0,w.start+Math.min(0,w.offset_ms,global || 0)-750);
+  const high = Math.max(w.end+w.offset_ms,w.end+(global || 0),w.end)+750;
+  const value = document.createElement("span");
+  value.textContent = signed(shift);
+  el("title").replaceChildren("Window " + (index+1) + "  /  ",value);
+  el("details").textContent = "Cues " + (w.first+1) + "–" + w.stop + " · " +
+    (shift === 0 ? "Keep source timing" : "Move " + Math.abs(shift) + " ms " + (shift>0?"later":"earlier"));
+  el("caption").textContent = data.config.tick_ms + " ms frames";
+  plot("speech",data.speech,low,high);
+  plot("source",orig,low,high);
+  plot("result",orig.map(([a,b]) => [a+shift,b+shift]),low,high);
+  el("ticks").replaceChildren();
+  for (let n=0;n<=5;n++) {
+    const tick=document.createElement("span");
+    tick.textContent=((low+n*(high-low)/5)/1000).toFixed(1)+"s";
+    tick.style.left=n*20+"%";
+    el("ticks").append(tick);
+  }
+}
+draw();
+</script>
+</html>
