@@ -63,6 +63,10 @@ def run_fit(args):
     outputs = []
     if args.report:
         outputs.append((args.report, record.encode(info)))
+    if args.html:
+        from .view import render
+
+        outputs.append((args.html, render(info, cues, bits)))
     if args.output and (not fit.uncertain or args.accept_weak):
         outputs.append((args.output, dumps(apply(cues, fit, accept_weak=args.accept_weak))))
     record.write_new(outputs)
@@ -91,6 +95,7 @@ def main(argv=None):
     fit.add_argument("--lock", action="append", default=[], metavar="WINDOW=OFFSET_MS")
     fit.add_argument("-o", "--output", type=Path, help="write adjusted SRT")
     fit.add_argument("--accept-weak", action="store_true", help="allow flagged edits")
+    fit.add_argument("--html", type=Path, help="write a standalone timing review")
     decoder_flags(fit)
     args = parser.parse_args(argv)
     try:

@@ -21,3 +21,6 @@ cuewarp = "cuewarp.cli:main"
 
 [tool.setuptools]
 packages = ["cuewarp"]
+
+[tool.setuptools.package-data]
+cuewarp = ["*.html"]
