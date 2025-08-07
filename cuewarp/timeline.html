@@ -40,6 +40,13 @@ section{background:#161f2c;margin-top:24px;border:1px solid var(--line);border-r
 .meta{margin-bottom:20px}
 #caption{font-size:13px;color:var(--dim)}
 footer{margin-top:16px;color:var(--dim);font-size:13px}
+#chapters{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#chapters button{flex:1 1 144px;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:8px;color:var(--dim)}
+#chapters button[aria-pressed=true]{color:var(--text);border-color:var(--signal);background:#163934}
+#chapters strong{font-weight:500;color:var(--signal)}
+#chapters [data-flag="yes"] strong{color:var(--gold)}
+#decision{color:var(--signal)}
+#decision.issue{color:var(--gold)}
 </style>
 <main>
 <header>
@@ -59,6 +66,8 @@ footer{margin-top:16px;color:var(--dim);font-size:13px}
   <div class="track" id="result"><span>Adjusted</span><div class="plot"></div></div>
   <div class="scale"><span></span><div id="ticks" class="axis"></div></div>
 </section>
+<nav id="chapters" aria-label="Timing windows"></nav>
+<footer aria-live="polite"><span id="decision"></span><span id="evidence" class="nums"></span></footer>
 </main>
 <script type="application/json" id="sample">%%MAP%%</script>
 <script>
@@ -104,7 +113,24 @@ function draw() {
     tick.style.left=n*20+"%";
     el("ticks").append(tick);
   }
+  const buttons=el("chapters").children;
+  Array.from(buttons).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+  el("decision").className=w.flags.length&&!single?"issue":"";
+  el("decision").textContent=single?"One offset for all windows":w.locked?"Manually locked":
+    w.flags.length?"Review · "+w.flags.join(" · "):"No review flags";
+  el("evidence").textContent=single?"Best total correlation":
+    "Match "+w.score.toFixed(3)+"  /  Margin "+w.margin.toFixed(3);
 }
+data.windows.forEach((w,i)=>{
+  const button=document.createElement("button");
+  const lag=document.createElement("strong");
+  button.dataset.flag=w.flags.length?"yes":"no";
+  lag.className="nums";
+  lag.textContent=signed(w.offset_ms);
+  button.append("Window "+(i+1),lag);
+  button.onclick=()=>{index=i;draw()};
+  el("chapters").append(button);
+});
 draw();
 </script>
 </html>
