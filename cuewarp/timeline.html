@@ -47,6 +47,9 @@ footer{margin-top:16px;color:var(--dim);font-size:13px}
 #chapters [data-flag="yes"] strong{color:var(--gold)}
 #decision{color:var(--signal)}
 #decision.issue{color:var(--gold)}
+.switch{display:flex;background:#101722;border-radius:8px;padding:4px;gap:2px}
+.switch button{border:0;min-height:34px;font-size:14px;color:var(--dim)}
+.switch button[aria-pressed=true]{color:white;background:#32445f}
 </style>
 <main>
 <header>
@@ -57,6 +60,10 @@ footer{margin-top:16px;color:var(--dim);font-size:13px}
   <div>
     <h1 id="title">Subtitle timing</h1>
     <p id="details"></p>
+  </div>
+  <div class="switch" role="group" aria-label="Timing method">
+    <button id="single" aria-pressed="false">Single shift</button>
+    <button id="pieces" aria-pressed="true">Per window</button>
   </div>
 </div>
 <section aria-label="Overlay review">
@@ -120,6 +127,9 @@ function draw() {
     w.flags.length?"Review · "+w.flags.join(" · "):"No review flags";
   el("evidence").textContent=single?"Best total correlation":
     "Match "+w.score.toFixed(3)+"  /  Margin "+w.margin.toFixed(3);
+  el("single").disabled=global===null;
+  el("single").setAttribute("aria-pressed",single);
+  el("pieces").setAttribute("aria-pressed",!single);
 }
 data.windows.forEach((w,i)=>{
   const button=document.createElement("button");
@@ -131,6 +141,8 @@ data.windows.forEach((w,i)=>{
   button.onclick=()=>{index=i;draw()};
   el("chapters").append(button);
 });
+el("single").onclick=()=>{single=true;draw()};
+el("pieces").onclick=()=>{single=false;draw()};
 draw();
 </script>
 </html>
