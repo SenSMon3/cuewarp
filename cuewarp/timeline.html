@@ -50,6 +50,19 @@ footer{margin-top:16px;color:var(--dim);font-size:13px}
 .switch{display:flex;background:#101722;border-radius:8px;padding:4px;gap:2px}
 .switch button{border:0;min-height:34px;font-size:14px;color:var(--dim)}
 .switch button[aria-pressed=true]{color:white;background:#32445f}
+@media(max-width:620px){
+  main{padding:20px 15px}
+  header{margin-bottom:18px;padding-bottom:14px}
+  .brand{font-size:16px}
+  .tag{font-size:10px}
+  .track,.scale{grid-template-columns:68px 1fr;font-size:13px;gap:8px}
+  section{padding:16px 12px}
+  .axis{font-size:10px}
+  .axis span:nth-child(2),.axis span:nth-child(4),.axis span:nth-child(5){display:none}
+  .switch{width:100%}
+  .switch button{flex:1;min-height:42px;padding:5px}
+  #chapters button{flex-basis:100%}
+}
 </style>
 <main>
 <header>
@@ -143,6 +156,16 @@ data.windows.forEach((w,i)=>{
 });
 el("single").onclick=()=>{single=true;draw()};
 el("pieces").onclick=()=>{single=false;draw()};
+document.addEventListener("keydown",event=>{
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const next=index+({ArrowRight:1,ArrowLeft:-1}[event.key]||0);
+  if (next!==index && data.windows[next]) {
+    event.preventDefault();
+    index=next;
+    draw();
+    el("chapters").children[index].focus();
+  }
+});
 draw();
 </script>
 </html>
