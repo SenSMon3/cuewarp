@@ -30,6 +30,13 @@ def test_random_cuts(seed):
     assert [s.offset for s in fit.steps] == truth
 
 
+def test_close_shifts_share_a_window_offset():
+    cues, signal, truth = scenes(np.random.default_rng(7))
+    smooth = align(cues, signal, Config(window_ms=12500, max_shift_ms=2000, penalty=0.1))
+    assert truth[3:5] == [1260, 1220]
+    assert [s.offset for s in smooth.steps[3:5]] == [1260, 1260]
+
+
 def test_noise():
     rng = np.random.default_rng(725)
     errors = []
