@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuewarp · Timing review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--dim:#a3afc3;--line:#314054;--text:#ebf1f8;--signal:#79e4c5;--gold:#ffc180;--purple:#adabff}
+body{margin:0;background:#10161f;color:var(--text);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1110px;margin:auto;padding:38px 44px 40px}
+header,.row,footer,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
+.brand{font-size:19px;font-weight:700;display:flex;align-items:center;gap:11px;letter-spacing:-.45px}
+.brand svg{color:var(--signal)}
+small,.nums,h2,.tag,.axis{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+.tag,small,h2{font-size:12px;color:var(--dim);letter-spacing:1px}
+h2{margin:0;text-transform:uppercase;font-weight:500}
+h1{font-size:clamp(26px,3.3vw,38px);margin:0;line-height:1.2;letter-spacing:-1.15px;font-weight:600}
+h1 span{color:var(--signal)}
+p{margin:6px 0;color:var(--dim)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:7px;min-height:42px;padding:6px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){background:#273349}
+button:focus-visible{outline:3px solid var(--gold)}
+button[aria-pressed=true]{background:#283852;border-color:#7188a7;color:white}
+section{background:#161f2c;margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:24px 26px}
+.track,.scale{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:center}
+.track{min-height:56px}
+.track + .track{border-top:1px solid #263346}
+.plot,.axis{position:relative;height:55px;background:repeating-linear-gradient(to right,#2d3b4f 0 1px,transparent 1px 20%)}
+.axis{height:28px;background:none;color:var(--dim);font-size:12px}
+.axis span{position:absolute;top:6px;transform:translateX(-50%)}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.plot b{position:absolute;top:15px;height:25px;background:currentColor;border-radius:3px;min-width:1px}
+#speech{color:var(--signal)}
+#source{color:var(--gold)}
+#result{color:var(--purple)}
+#speech .plot b{height:31px;top:12px}
+.meta{margin-bottom:20px}
+#caption{font-size:13px;color:var(--dim)}
+footer{margin-top:16px;color:var(--dim);font-size:13px}
+#chapters{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#chapters button{flex:1 1 144px;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:8px;color:var(--dim)}
+#chapters button[aria-pressed=true]{color:var(--text);border-color:var(--signal);background:#163934}
+#chapters strong{font-weight:500;color:var(--signal)}
+#chapters [data-flag="yes"] strong{color:var(--gold)}
+#decision{color:var(--signal)}
+#decision.issue{color:var(--gold)}
+.switch{display:flex;background:#101722;border-radius:8px;padding:4px;gap:2px}
+.switch button{border:0;min-height:34px;font-size:14px;color:var(--dim)}
+.switch button[aria-pressed=true]{color:white;background:#32445f}
+@media(max-width:620px){
+  main{padding:20px 15px}
+  header{margin-bottom:18px;padding-bottom:14px}
+  .brand{font-size:16px}
+  .tag{font-size:10px}
+  .track,.scale{grid-template-columns:68px 1fr;font-size:13px;gap:8px}
+  section{padding:16px 12px}
+  .axis{font-size:10px}
+  .axis span:nth-child(2),.axis span:nth-child(4),.axis span:nth-child(5){display:none}
+  .switch{width:100%}
+  .switch button{flex:1;min-height:42px;padding:5px}
+  #chapters button{flex-basis:100%}
+}
+</style>
+<main>
+<header>
+  <div class="brand"><svg width="28" height="25" viewBox="0 0 28 25" aria-hidden="true"><path d="M1 9h5v7H1zM9 3h4v19H9zM16 7h4v11h-4zM23 1h4v23h-4z" fill="currentColor"/></svg>Cuewarp</div>
+  <div class="tag" id="totals"></div>
+</header>
+<div class="row">
+  <div>
+    <h1 id="title">Subtitle timing</h1>
+    <p id="details"></p>
+  </div>
+  <div class="switch" role="group" aria-label="Timing method">
+    <button id="single" aria-pressed="false">Single shift</button>
+    <button id="pieces" aria-pressed="true">Per window</button>
+  </div>
+</div>
+<section aria-label="Overlay review">
+  <div class="meta"><h2>Speech and subtitles</h2><span id="caption" class="nums"></span></div>
+  <div class="track" id="speech"><span>Speech</span><div class="plot"></div></div>
+  <div class="track" id="source"><span>Original</span><div class="plot"></div></div>
+  <div class="track" id="result"><span>Adjusted</span><div class="plot"></div></div>
+  <div class="scale"><span></span><div id="ticks" class="axis"></div></div>
+</section>
+<nav id="chapters" aria-label="Timing windows"></nav>
+<footer aria-live="polite"><span id="decision"></span><span id="evidence" class="nums"></span></footer>
+</main>
+<script type="application/json" id="sample">{"format":"cuewarp-map/1","duration_ms":51940,"config":{"tick_ms":20,"window_ms":14500,"max_shift_ms":3800,"penalty":0.28,"min_score":0.32,"min_margin":0.06},"ratio":[1,1],"summary":{"windows":3,"changes":2,"review":0,"global_ms":-380,"mean_score":0.93771},"windows":[{"first":0,"stop":5,"start":2000,"end":13160,"offset_ms":680,"score":0.87342,"margin":0.5729,"flags":[],"locked":false},{"first":5,"stop":10,"start":20960,"end":31620,"offset_ms":2240,"score":0.96942,"margin":0.55921,"flags":[],"locked":false},{"first":10,"stop":15,"start":39420,"end":50400,"offset_ms":-400,"score":0.97029,"margin":0.54909,"flags":[],"locked":false}],"cues":[[2000,3880],[4640,5820],[6200,6740],[7960,11440],[11980,13160],[20960,22000],[22680,24520],[25900,27320],[27940,29440],[30220,31620],[39420,40900],[42240,43100],[43940,46020],[46440,47760],[48920,50400]],"speech":[[2680,4580],[5300,6520],[6860,7440],[8640,9700],[10440,12140],[12660,13840],[23200,24280],[24920,26800],[28140,29600],[30180,31720],[32460,33900],[38980,40500],[41820,42700],[43500,45620],[46000,47360],[48480,50020]]}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#sample").textContent);
+const el = id => document.getElementById(id);
+const tm = ms => (ms / 1000).toFixed(2) + "s";
+const signed = ms => (ms > 0 ? "+" : "") + ms + " ms";
+let index = 0, single = false;
+el("totals").textContent = data.cues.length + " CUES  /  " + tm(data.duration_ms);
+function plot(id, pairs, low, high) {
+  const bars = document.querySelector("#" + id + " .plot");
+  bars.replaceChildren();
+  for (const [a,b] of pairs) {
+    if (b <= low || a >= high) continue;
+    const mark = document.createElement("b");
+    mark.style.left = 100 * (Math.max(a,low)-low)/(high-low) + "%";
+    mark.style.width = 100 * (Math.min(b,high)-Math.max(a,low))/(high-low) + "%";
+    mark.title = tm(a) + " – " + tm(b);
+    bars.append(mark);
+  }
+}
+function draw() {
+  const w = data.windows[index];
+  const global = data.summary.global_ms;
+  const shift = single ? global : w.offset_ms;
+  const orig = data.cues.slice(w.first,w.stop);
+  const low = Math.max(0,w.start+Math.min(0,w.offset_ms,global || 0)-750);
+  const high = Math.max(w.end+w.offset_ms,w.end+(global || 0),w.end)+750;
+  const value = document.createElement("span");
+  value.textContent = signed(shift);
+  el("title").replaceChildren("Window " + (index+1) + "  /  ",value);
+  el("details").textContent = "Cues " + (w.first+1) + "–" + w.stop + " · " +
+    (shift === 0 ? "Keep source timing" : "Move " + Math.abs(shift) + " ms " + (shift>0?"later":"earlier"));
+  el("caption").textContent = data.config.tick_ms + " ms frames";
+  plot("speech",data.speech,low,high);
+  plot("source",orig,low,high);
+  plot("result",orig.map(([a,b]) => [a+shift,b+shift]),low,high);
+  el("ticks").replaceChildren();
+  for (let n=0;n<=5;n++) {
+    const tick=document.createElement("span");
+    tick.textContent=((low+n*(high-low)/5)/1000).toFixed(1)+"s";
+    tick.style.left=n*20+"%";
+    el("ticks").append(tick);
+  }
+  const buttons=el("chapters").children;
+  Array.from(buttons).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+  el("decision").className=w.flags.length&&!single?"issue":"";
+  el("decision").textContent=single?"One offset for all windows":w.locked?"Manually locked":
+    w.flags.length?"Review · "+w.flags.join(" · "):"No review flags";
+  el("evidence").textContent=single?"Best total correlation":
+    "Match "+w.score.toFixed(3)+"  /  Margin "+w.margin.toFixed(3);
+  el("single").disabled=global===null;
+  el("single").setAttribute("aria-pressed",single);
+  el("pieces").setAttribute("aria-pressed",!single);
+}
+data.windows.forEach((w,i)=>{
+  const button=document.createElement("button");
+  const lag=document.createElement("strong");
+  button.dataset.flag=w.flags.length?"yes":"no";
+  lag.className="nums";
+  lag.textContent=signed(w.offset_ms);
+  button.append("Window "+(i+1),lag);
+  button.onclick=()=>{index=i;draw()};
+  el("chapters").append(button);
+});
+el("single").onclick=()=>{single=true;draw()};
+el("pieces").onclick=()=>{single=false;draw()};
+document.addEventListener("keydown",event=>{
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const next=index+({ArrowRight:1,ArrowLeft:-1}[event.key]||0);
+  if (next!==index && data.windows[next]) {
+    event.preventDefault();
+    index=next;
+    draw();
+    el("chapters").children[index].focus();
+  }
+});
+draw();
+</script>
+</html>
