@@ -4,6 +4,10 @@ A single offset works until someone cuts a scene. Cuewarp looks for pauses in th
 
 [Save the offline version](docs/index.html) to inspect the three windows locally.
 
+[![Original subtitles and adjusted timing under the detected speech](docs/review.png)](https://sensmon3.github.io/cuewarp/)
+
+[Open the timing review](https://sensmon3.github.io/cuewarp/). Pick window 2 and switch between **Single shift** and **Per window**. The first option puts the subtitles more than two seconds early.
+
 ## Try it without a movie
 
 Use Python 3.10 or newer from the repository root.
