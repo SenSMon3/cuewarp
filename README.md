@@ -45,3 +45,14 @@ An exit code of 2 means one or more windows need review. The report is still wri
 - `--search 8000` checks up to eight seconds on either side. A peak at the limit gets a review flag.
 - `--rate 25/24` multiplies timestamps by 25/24 before matching. Use it for a known frame rate conversion.
 - `--penalty 0.28` discourages small changes between windows. Lower it for short edits. [This regression test](tests/test_accuracy.py) shows a 40 ms change that disappears with a cost of 0.1.
+
+## How the fit works
+
+1. Join overlapping speakers and split near long pauses. Each cue belongs to exactly one window.
+2. Compare the binary subtitle and speech tracks by normalized cross-correlation. An FFT handles the sliding product. Prefix sums handle local variance.
+3. For offset `k`, keep the previous score at `k` or switch from the best legal `j` and pay the switch cost. If the gap between groups is `g` frames, the order constraint is `j ≤ k + g`. A running maximum makes each row linear in the number of offsets.
+4. Trace back and flag weak peaks. The margin compares a chosen peak with a competitor about 400 ms away or farther. A score of 0.8 means a correlation of 0.8.
+
+The solver caps the score grid at six million entries and each input at 4,320,000 frames. It cannot invent subtitles for new dialogue, identify translations, or drop a scene that has disappeared entirely.
+
+Run `python -m pytest -q` to check exhaustive small paths, noisy inputs, byte boundaries and the saved example. Audio tests need the audio extra and FFmpeg.
