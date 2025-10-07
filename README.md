@@ -28,3 +28,20 @@ The test clip is 51.94 seconds of offline synthetic speech. I moved the audio in
 | 11–15 | −460 ms | −400 ms | 60 ms |
 
 `python examples/check.py` measures mean absolute start error on this fixture. The best single shift by summed correlation (−380 ms) gives 1233.3 ms. The local fit gives 40.0 ms. This is one controlled recording. A feature film with a score and overlapping voices is harder.
+
+## Fit a local track
+
+~~~sh
+python -m pip install -e ".[audio]"
+cuewarp listen movie.mkv --stream 0 -o speech.local.json
+cuewarp fit original.srt speech.local.json --report map.local.json --html review.local.html -o fixed.local.srt
+~~~
+
+FFmpeg decodes the requested audio stream. For a mono 16 kHz 16-bit PCM WAV the built-in reader is enough. Use `--decoder ffmpeg` for other WAV formats. The saved speech file stores frame ranges. No recording or dialogue is embedded in the timing report.
+
+An exit code of 2 means one or more windows need review. The report is still written. To pin the second window at +1200 ms, run the fit again with `--lock 2=1200`. Use a fresh filename for each output. `--accept-weak` allows low-confidence matches. It cannot move a cue outside the recording or past its neighbor. Invalid input returns 1. Argument errors follow argparse conventions.
+
+- `--window 30000` sets the target duration in milliseconds. A cut inside a continuous conversation can land in the wrong window.
+- `--search 8000` checks up to eight seconds on either side. A peak at the limit gets a review flag.
+- `--rate 25/24` multiplies timestamps by 25/24 before matching. Use it for a known frame rate conversion.
+- `--penalty 0.28` discourages small changes between windows. Lower it for short edits. [This regression test](tests/test_accuracy.py) shows a 40 ms change that disappears with a cost of 0.1.
