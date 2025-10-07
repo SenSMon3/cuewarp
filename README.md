@@ -18,3 +18,13 @@ cuewarp fit examples/train.srt examples/speech.json --window 14500 --search 3800
 ~~~
 
 The [source](examples/train.srt) has 15 cues. The [output](examples/adjusted.srt) uses three offsets. [map.json](examples/map.json) includes scores and runner-up margins.
+
+The test clip is 51.94 seconds of offline synthetic speech. I moved the audio in three groups of five lines, then ran WebRTC VAD over the stitched WAV.
+
+| Cues | Inserted offset | Recovered | Absolute error |
+| --- | ---: | ---: | ---: |
+| 1–5 | +640 ms | +680 ms | 40 ms |
+| 6–10 | +2220 ms | +2240 ms | 20 ms |
+| 11–15 | −460 ms | −400 ms | 60 ms |
+
+`python examples/check.py` measures mean absolute start error on this fixture. The best single shift by summed correlation (−380 ms) gives 1233.3 ms. The local fit gives 40.0 ms. This is one controlled recording. A feature film with a score and overlapping voices is harder.
