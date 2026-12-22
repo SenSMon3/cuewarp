@@ -56,3 +56,18 @@ An exit code of 2 means one or more windows need review. The report is still wri
 The solver caps the score grid at six million entries and each input at 4,320,000 frames. It cannot invent subtitles for new dialogue, identify translations, or drop a scene that has disappeared entirely.
 
 Run `python -m pytest -q` to check exhaustive small paths, noisy inputs, byte boundaries and the saved example. Audio tests need the audio extra and FFmpeg.
+
+## Rebuild the sample on Windows
+
+With the offline Zira voice installed, run these in PowerShell after installing the audio extra.
+
+~~~powershell
+.\examples\speak.ps1
+python examples/stitch.py speech.local cut.local
+cuewarp listen cut.local/cut.wav --decoder ffmpeg -o cut.local/speech.json
+cuewarp fit cut.local/train.srt cut.local/speech.json --window 14500 --search 3800 --html cut.local/review.html
+~~~
+
+The voice determines line lengths. Other voices can give different matches.
+
+[WebRTC VAD](https://github.com/wiseman/py-webrtcvad) detects speech. [srt](https://github.com/cdown/srt) reads and writes SubRip. [FFmpeg](https://ffmpeg.org/) handles media. The window search, ordered solver and review page live here.
