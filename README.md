@@ -1,25 +1,23 @@
 # Cuewarp
 
-A single offset works until someone cuts a scene. Cuewarp looks for pauses in the subtitles, matches each stretch against speech and keeps the lines in order.
+Cuewarp aligns an SRT file to speech in a recording. It estimates a separate offset for each section, which helps when a cut shifts only part of the track.
 
-[Save the offline version](docs/index.html) to inspect the three windows locally.
+[Timing review](https://sensmon3.github.io/cuewarp/) · [Offline viewer](docs/index.html) · [Sample alignment](examples/map.json)
 
-[![Original subtitles and adjusted timing under the detected speech](docs/review.png)](https://sensmon3.github.io/cuewarp/)
+## Align the sample subtitles
 
-[Open the timing review](https://sensmon3.github.io/cuewarp/). Pick window 2 and switch between **Single shift** and **Per window**. The first option puts the subtitles more than two seconds early.
-
-## Try it without a movie
-
-Use Python 3.10 or newer from the repository root.
+Use Python 3.10 or later. The [speech intervals](examples/speech.json) are already included. You can run this example without FFmpeg or a video file.
 
 ~~~sh
 python -m pip install -e ".[test]"
 cuewarp fit examples/train.srt examples/speech.json --window 14500 --search 3800
 ~~~
 
-The [source](examples/train.srt) has 15 cues. The [output](examples/adjusted.srt) uses three offsets. [map.json](examples/map.json) includes scores and runner-up margins.
+The command prints the timing map for [15 cues](examples/train.srt). The [adjusted SRT](examples/adjusted.srt) uses three offsets. Select window 2 in the viewer to compare **Single shift** and **Per window**.
 
-The test clip is 51.94 seconds of offline synthetic speech. I moved the audio in three groups of five lines, then ran WebRTC VAD over the stitched WAV.
+[![Original subtitles and adjusted timing under the detected speech](docs/review.png)](https://sensmon3.github.io/cuewarp/)
+
+The 51.94-second sample uses synthetic speech. Each group of five cues has a known shift. WebRTC VAD detected the speech intervals after the edits.
 
 | Cues | Inserted offset | Recovered | Absolute error |
 | --- | ---: | ---: | ---: |
@@ -27,7 +25,7 @@ The test clip is 51.94 seconds of offline synthetic speech. I moved the audio in
 | 6–10 | +2220 ms | +2240 ms | 20 ms |
 | 11–15 | −460 ms | −400 ms | 60 ms |
 
-`python examples/check.py` measures mean absolute start error on this fixture. The best single shift by summed correlation (−380 ms) gives 1233.3 ms. The local fit gives 40.0 ms. This is one controlled recording. A feature film with a score and overlapping voices is harder.
+`python examples/check.py` measures mean absolute start error on this fixture. The best single shift by summed correlation (−380 ms) gives 1233.3 ms. The local fit gives 40.0 ms. These figures cover the sample only. Background music and overlapping voices can affect speech detection.
 
 ## Fit a local track
 
@@ -39,7 +37,9 @@ cuewarp fit original.srt speech.local.json --report map.local.json --html review
 
 FFmpeg decodes the requested audio stream. For a mono 16 kHz 16-bit PCM WAV the built-in reader is enough. Use `--decoder ffmpeg` for other WAV formats. The saved speech file stores frame ranges. No recording or dialogue is embedded in the timing report.
 
-An exit code of 2 means one or more windows need review. The report is still written. To pin the second window at +1200 ms, run the fit again with `--lock 2=1200`. Use a fresh filename for each output. `--accept-weak` allows low-confidence matches. It cannot move a cue outside the recording or past its neighbor. Invalid input returns 1. Argument errors follow argparse conventions.
+## Review uncertain sections
+
+An exit code of 2 from a completed fit means one or more windows need review. The report is still written. To pin the second window at +1200 ms, run the fit again with `--lock 2=1200`. Use a fresh filename for each output. `--accept-weak` allows low-confidence matches. It cannot move a cue outside the recording or past its neighbor. Invalid input returns 1. Argument errors follow argparse conventions.
 
 - `--window 30000` sets the target duration in milliseconds. A cut inside a continuous conversation can land in the wrong window.
 - `--search 8000` checks up to eight seconds on either side. A peak at the limit gets a review flag.
@@ -70,4 +70,4 @@ cuewarp fit cut.local/train.srt cut.local/speech.json --window 14500 --search 38
 
 The voice determines line lengths. Other voices can give different matches.
 
-[WebRTC VAD](https://github.com/wiseman/py-webrtcvad) detects speech. [srt](https://github.com/cdown/srt) reads and writes SubRip. [FFmpeg](https://ffmpeg.org/) handles media. The window search, ordered solver and review page live here.
+[WebRTC VAD](https://github.com/wiseman/py-webrtcvad) detects speech. [srt](https://github.com/cdown/srt) reads and writes SubRip. [FFmpeg](https://ffmpeg.org/) handles media. [Alignment code](cuewarp) · [Tests](tests)
